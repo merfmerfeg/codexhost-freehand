@@ -8,6 +8,10 @@ The first target is a user opening a project in CodexHost, selecting FreeHand an
 
 The proposed settings show the FreeHand executable, detected version and a connection check. On Windows the user can select the WSL2 distribution that already holds their FreeHand configuration. Sign-in happens in that environment. Users install and update FreeHand independently of this plugin. [FreeHand installation](https://github.com/microsoft/FreeHand#install)
 
+### Verified on Windows
+
+On 12 December 2026 a Windows process launched FreeHand 0.1.5 in Ubuntu 24.04 under WSL2. The CLI completed ACP v1 initialization over standard input and output and created a session in a project on the mounted Windows drive. The check used a temporary FreeHand home and made no model request. The end-to-end CodexHost chat is the next milestone.
+
 ## Launching and resuming
 
 The adapter will map each published model to its provider and launch settings. Pass the chosen settings before the `acp` subcommand when creating a conversation. Translate the project path into the chosen runtime's filesystem. Record the FreeHand session ID, execution environment and working directory so that reopening a thread loads the correct conversation. [FreeHand ACP interface](https://github.com/microsoft/FreeHand/blob/main/docs/acp.md)
