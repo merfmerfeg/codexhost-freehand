@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { localThinking } from './thinking.mjs';
 
 export const settingsDir = env => path.join(env.CODEXHOST_DATA_DIR || path.join(homedir(), '.codexhost'), 'host-extension-data', 'freehand');
 export const credentialName = id => 'FREEHAND_LOCAL_' + id.replaceAll('-', '').toUpperCase();
@@ -34,6 +35,7 @@ export function endpoint(value) {
 export function localModels(servers) {
   return servers.flatMap(s => s.models.map(m => ({
     ref: { id: 'fh-local/' + s.id + '/' + m.id }, label: (m.label === s.name ? m.label : m.label + ' · ' + s.name).slice(0, 256),
+    supportedThinkingOptionIds: localThinking(s, m),
   })));
 }
 export function localRoute(servers, selection) {

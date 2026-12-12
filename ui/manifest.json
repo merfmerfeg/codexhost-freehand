@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "freehand",
   "name": { "en": "FreeHand", "zh-CN": "FreeHand" },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "merfmerfeg",
   "description": { "en": "Manage FreeHand connections and local models for CodexHost chats and Crew.", "zh-CN": "管理用于 CodexHost 对话和 Crew 的 FreeHand 连接和本地模型。" },
   "categories": [

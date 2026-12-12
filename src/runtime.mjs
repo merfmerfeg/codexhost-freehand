@@ -51,8 +51,8 @@ export async function runtime(environment, platform, savedDistro) {
     async workingDirectory(cwd) {
       return distro ? this.command(['-P'], cwd, '/bin/pwd') : cwd;
     },
-    start(args, cwd) {
-      const [file, argv] = invocation(args, cwd);
+    start(args, cwd, program) {
+      const [file, argv] = invocation(args, cwd, program);
       return spawn(file, argv, { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     },
   };

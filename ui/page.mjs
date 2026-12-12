@@ -61,7 +61,7 @@ export function mount(root, api) {
     const key = field('API-ключ', 'password', '', server?.hasKey ? 'Ключ сохранён. Введите новый для замены' : 'Если требуется сервером');
     const advanced = node('details');
     advanced.append(node('summary', 'Дополнительные параметры'));
-    const l = node('label', 'Усилие рассуждения');
+    const l = node('label', 'Уровень рассуждения по умолчанию');
     const effort = node('select');
     for (const v of ['', 'none','low','medium','high','xhigh','max']) {
       const opt = node('option', v || 'По умолчанию в FreeHand'); opt.value = v; effort.append(opt);

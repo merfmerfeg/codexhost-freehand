@@ -3,6 +3,8 @@ import { ClientSideConnection, ndJsonStream } from '@agentclientprotocol/sdk';
 import { Transcript } from './history.mjs';
 import { parseModels, runtime } from './runtime.mjs';
 import { credentialName, localModels, localRoute, readConnections, settingsDir } from './connections.mjs';
+import { nativeThinking, startLocalAcp } from './native-tools.mjs';
+import { knownEfforts, localRequestFields, localThinking, thinkingOptions } from './thinking.mjs';
 
 const harnessId = 'freehand';
 const capabilities = {
@@ -65,19 +67,21 @@ class FreeHandSession {
     }), { readable, writable: stream.writable });
   }
 
-  async initialize(input, cwd, distro) {
+  async initialize(input, cwd, distro, thinkingOptionId) {
     const init = await this.acp.initialize({ protocolVersion: 1, clientCapabilities: {},
-      clientInfo: { name: 'codexhost-freehand', version: '0.2.0' } });
+      clientInfo: { name: 'codexhost-freehand', version: '0.3.0' } });
     if (init.protocolVersion !== 1) throw new Error('FreeHand requires a different ACP version.');
     const resume = input.kind === 'resume';
     const params = { cwd, mcpServers: [] };
     this.sessionId = resume ? input.nativeRef.nativeSessionId : (await this.acp.newSession(params)).sessionId;
     this.history = new Transcript(this.sessionId, event => this.outputs.push({ kind: 'event', event }));
     const model = resume ? input.nativeRef.locator?.model : input.model;
-    const locator = { cwd, ...(distro && { distro }), ...(model && { model }) };
+    const locator = { cwd, ...(distro && { distro }), ...(model && { model }),
+      ...(thinkingOptionId && { thinkingOptionId }) };
     this.initialState = {
       nativeRef: resume ? input.nativeRef : { harnessId, formatVersion: 1, nativeSessionId: this.sessionId, locator },
       ...(model && { effectiveModel: model }),
+      ...(thinkingOptionId && { effectiveThinkingOptionId: thinkingOptionId }),
     };
     if (resume) {
       this.replaying = true;
@@ -91,6 +95,10 @@ class FreeHandSession {
     if (this.closing) return fail('processExited', 'The FreeHand session is closed.', true);
     if (command.type === 'model.select' && command.model.id === this.initialState.effectiveModel?.id) {
       return ok({ completed: true });
+    }
+    if (command.type === 'thinking.select') {
+      return command.thinkingOptionId === this.initialState.effectiveThinkingOptionId
+        ? ok({ completed: true }) : fail('unsupported', 'Выберите уровень рассуждения при создании нового чата FreeHand.');
     }
     if (command.type === 'turn.cancel') {
       if (!this.active || command.turnId !== this.active) return fail('invalidState', 'The specified turn is not running.');
@@ -155,7 +163,13 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
     if (!refresh && lastCatalog && Date.now() < expires) return lastCatalog;
     listing ??= (async () => {
       const runner = await runtime(environment, platform);
-      lastCatalog = parseModels(await runner.command(['models']));
+      const parsed = parseModels(await runner.command(['models']));
+      // Older CLIs may list models without exposing a reasoning catalog.
+      const metadata = await nativeThinking(runner, parsed.models.map(m => m.ref.id)).catch(() => null);
+      const models = parsed.models.map(model => ({ ...model,
+        supportedThinkingOptionIds: knownEfforts(metadata?.models[model.ref.id]) }));
+      const defaultModel = models.find(m => m.ref.id === metadata?.defaultModel)?.ref;
+      lastCatalog = { models, thinkingOptions: thinkingOptions(models), ...(defaultModel && { defaultModel }) };
       expires = Date.now() + 60000;
       return lastCatalog;
     })().finally(() => { listing = undefined; });
@@ -178,10 +192,11 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
             if (!local.length) throw error;
             models = { models: [], thinkingOptions: [] };
           }
-          models = { ...models, models: [...models.models, ...local] };
+          const combined = [...models.models, ...local];
+          models = { ...models, models: combined, thinkingOptions: thinkingOptions(combined) };
         }
         return { status: 'ready', catalog: models, capabilities: {
-          ...capabilities, configuration: { ...capabilities.configuration, selectModel: true },
+          ...capabilities, configuration: { ...capabilities.configuration, selectModel: true, selectThinkingOption: true },
         } };
       } catch (error) {
         return { status: 'unavailable', error: { code: 'unavailable', message: describe(error), retryable: true } };
@@ -190,8 +205,8 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
     async open(input) {
       if (input.prewarm) return fail('unsupported', 'FreeHand starts when a chat is opened.');
       if (!['create', 'resume'].includes(input.kind)) return fail('unsupported', 'FreeHand supports create and resume.');
-      if (input.model?.serviceTier || input.thinkingOptionId || input.baseInstructions) {
-        return fail('unsupported', 'FreeHand uses its native effort, tier and instructions in this version.');
+      if (input.model?.serviceTier || input.baseInstructions) {
+        return fail('unsupported', 'FreeHand uses its native tier and instructions.');
       }
       let session;
       try {
@@ -200,19 +215,37 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
         const cwd = await runner.workingDirectory(input.cwd);
         if (saved?.cwd && saved.cwd !== cwd) return fail('invalidRequest', 'Open this FreeHand session in its original directory.');
         const args = [];
-        if (input.kind === 'create' && input.model) {
-          const local = input.model.id.startsWith('fh-local/')
-            ? localRoute((await readConnections(settingsDir(environment))).servers, input.model.id) : null;
-          if (local) {
-            args.push('--provider', 'openai-chat', '--api-base', local.server.url,
-              '--api-key-env', credentialName(local.server.id), '--model', local.model);
-            if (local.server.effort) args.push('--effort', local.server.effort);
-          } else args.push('--model', input.model.id);
+        let child;
+        let effort = input.thinkingOptionId;
+        if (input.kind === 'resume') {
+          if (effort && effort !== saved?.thinkingOptionId) return fail('unsupported', 'FreeHand resumes with the original reasoning mode.');
+          effort = saved?.thinkingOptionId;
+        } else if (input.model?.id.startsWith('fh-local/')) {
+          const { servers } = await readConnections(settingsDir(environment));
+          const { server, model } = localRoute(servers, input.model.id);
+          const choices = localThinking(server, server.models.find(m => m.id === model));
+          if (effort && !choices.includes(effort)) return fail('invalidRequest', 'Этот режим недоступен для выбранной модели.');
+          if (!effort && server.effort) effort = choices[0];
+          const slot = credentialName(server.id);
+          if (effort) {
+            const overrides = { provider: 'openai-chat', api_base: server.url, api_key_env: slot, model };
+            if (effort !== 'thinking' && effort !== 'direct') overrides.reasoning_effort = effort;
+            child = startLocalAcp(runner, input.cwd, overrides, localRequestFields(model, effort));
+          } else args.push('--provider', 'openai-chat', '--api-base', server.url, '--api-key-env', slot, '--model', model);
+        } else {
+          if (input.model) args.push('--model', input.model.id);
+          if (effort) {
+            const native = await catalog(false);
+            const id = input.model?.id || native.defaultModel?.id;
+            const selected = native.models.find(m => m.ref.id === id);
+            if (!selected?.supportedThinkingOptionIds.includes(effort)) return fail('invalidRequest', 'FreeHand не предлагает этот уровень для выбранной модели.');
+            args.push('--effort', effort);
+          }
         }
-        const child = runner.start([...args, 'acp'], input.cwd);
+        child ??= runner.start([...args, 'acp'], input.cwd);
         session = new FreeHandSession(child, () => sessions.delete(session));
         sessions.add(session);
-        await within(session.initialize(input, cwd, runner.distro), 60000, 'FreeHand session initialization timed out.');
+        await within(session.initialize(input, cwd, runner.distro, effort), 60000, 'FreeHand session initialization timed out.');
         return ok(session);
       } catch (error) {
         await session?.close();

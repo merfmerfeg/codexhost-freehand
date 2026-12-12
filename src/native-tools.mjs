@@ -8,7 +8,48 @@ case "$shebang" in
   '#!'*) py=\${shebang#??};;
   *) exit 1;;
 esac
-exec "$py" -I -c "$2"`;
+script=$2
+shift 2
+exec "$py" -I -c "$script" "$@"`;
+
+const modelSettings = `import json, sys
+from pathlib import Path
+from freehand import session
+cwd = Path.cwd()
+result = {}
+for model in json.load(sys.stdin):
+    config = session.new_config(cwd, interactive=True, overrides={"model": model})
+    levels = session.model_efforts(config, model)
+    default = config.get("reasoning_effort")
+    result[model] = ([default] if default in levels else []) + [level for level in levels if level != default]
+print(json.dumps({"models": result, "defaultModel": session.new_config(cwd, interactive=True).get("model")}))
+`;
+
+export async function nativeThinking(runner, models) {
+  const args = ['-c', interpreter, 'freehand-models', runner.executable, modelSettings];
+  return JSON.parse(await runner.inputCommand('/bin/sh', args, JSON.stringify(models)));
+}
+
+// FreeHand forwards request_extra from the ACP entry point. Its CLI exposes only --effort.
+const localAcp = `import json, sys
+from pathlib import Path
+from freehand import acp, session
+from freehand.runtime import providers
+overrides, fields = json.loads(sys.argv[1])
+if "reasoning_effort" in fields:
+    host, _, slug = providers._chat_target(overrides["api_base"], overrides["model"])
+    fields = providers._chat_effort(fields["reasoning_effort"], host, slug) or fields
+extra = dict(session.new_config(Path.cwd(), interactive=True, overrides=overrides).get("request_extra") or {})
+if "chat_template_kwargs" in fields:
+    fields["chat_template_kwargs"] = {**(extra.get("chat_template_kwargs") or {}), **fields["chat_template_kwargs"]}
+overrides["request_extra"] = {**extra, **fields}
+sys.exit(acp.run(overrides))
+`;
+
+export function startLocalAcp(runner, cwd, overrides, fields) {
+  return runner.start(['-c', interpreter, 'freehand-acp', runner.executable, localAcp,
+    JSON.stringify([overrides, fields])], cwd, '/bin/sh');
+}
 
 const helper = `import json, sys, urllib.request, urllib.error, socket
 from freehand.runtime import auth
@@ -34,6 +75,11 @@ def run():
         if isinstance(mid, str) and 0 < len(mid) <= 200 and not any(ord(c)<32 or ord(c)==127 for c in mid):
             label = m.get("name") if isinstance(m.get("name"), str) else mid
             models[mid] = {"id": mid, "label": label[:160]}
+            levels = m.get("supported_reasoning_efforts", m.get("supported_reasoning_levels"))
+            if isinstance(levels, list):
+                levels = [level.get("effort") if isinstance(level, dict) else level for level in levels]
+                models[mid]["efforts"] = list(dict.fromkeys(level for level in levels
+                    if level in ("none", "low", "medium", "high", "xhigh", "max")))
     if not models:
         return {"error": "Сервер вернул пустой каталог моделей."}
     if args.get("save") and args.get("key"):

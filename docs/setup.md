@@ -17,4 +17,10 @@ In a new chat select **FreeHand** and the model labeled with the server name. Na
 
 The extension stores endpoint metadata and model IDs in its Host data directory. It stores a supplied key under a dedicated name in FreeHand's own credential store. Sessions resume with their original provider, model and working directory. The adapter accepts text messages.
 
+## Choose a reasoning mode
+
+Select the model and reasoning mode while creating a FreeHand chat or configuring a Crew role. FreeHand 0.1.5 keeps that choice for the lifetime of the native session. Start a new chat to use a different mode.
+
+The native provider uses FreeHand's per-model effort list. The local Bonsai 2.5 27B profile offers `medium` and `xhigh`. Gemma 4 12B IT offers `direct` and `thinking`. For other servers, saving the connection imports effort levels when its model endpoint publishes them. A model without published levels can use the connection's configured effort. [Bonsai model card](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF) · [Gemma chat template](https://huggingface.co/google/gemma-4-12B-it/blob/main/chat_template.jinja)
+
 [Plugin loader and directory layout](https://github.com/BytePioneer-AI/codex-host/blob/v0.44.1/docs/architecture/harness-plugin-runtime.md) · [FreeHand ACP](https://github.com/microsoft/FreeHand/blob/main/docs/acp.md)
