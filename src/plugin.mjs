@@ -2,6 +2,7 @@ import { Readable, Writable } from 'node:stream';
 import { ClientSideConnection, ndJsonStream } from '@agentclientprotocol/sdk';
 import { Transcript } from './history.mjs';
 import { parseModels, runtime } from './runtime.mjs';
+import { credentialName, localModels, localRoute, readConnections, settingsDir } from './connections.mjs';
 
 const harnessId = 'freehand';
 const capabilities = {
@@ -66,7 +67,7 @@ class FreeHandSession {
 
   async initialize(input, cwd, distro) {
     const init = await this.acp.initialize({ protocolVersion: 1, clientCapabilities: {},
-      clientInfo: { name: 'codexhost-freehand', version: '0.1.0' } });
+      clientInfo: { name: 'codexhost-freehand', version: '0.2.0' } });
     if (init.protocolVersion !== 1) throw new Error('FreeHand requires a different ACP version.');
     const resume = input.kind === 'resume';
     const params = { cwd, mcpServers: [] };
@@ -169,7 +170,16 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
           const runner = await runtime(environment, platform);
           await runner.command(['--version']);
           models = { models: [], thinkingOptions: [] };
-        } else models = await catalog(input.refresh);
+        } else {
+          const { servers } = await readConnections(settingsDir(environment));
+          const local = localModels(servers);
+          try { models = await catalog(input.refresh); }
+          catch (error) {
+            if (!local.length) throw error;
+            models = { models: [], thinkingOptions: [] };
+          }
+          models = { ...models, models: [...models.models, ...local] };
+        }
         return { status: 'ready', catalog: models, capabilities: {
           ...capabilities, configuration: { ...capabilities.configuration, selectModel: true },
         } };
@@ -190,7 +200,15 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
         const cwd = await runner.workingDirectory(input.cwd);
         if (saved?.cwd && saved.cwd !== cwd) return fail('invalidRequest', 'Open this FreeHand session in its original directory.');
         const args = [];
-        if (input.kind === 'create' && input.model) args.push('--model', input.model.id);
+        if (input.kind === 'create' && input.model) {
+          const local = input.model.id.startsWith('fh-local/')
+            ? localRoute((await readConnections(settingsDir(environment))).servers, input.model.id) : null;
+          if (local) {
+            args.push('--provider', 'openai-chat', '--api-base', local.server.url,
+              '--api-key-env', credentialName(local.server.id), '--model', local.model);
+            if (local.server.effort) args.push('--effort', local.server.effort);
+          } else args.push('--model', input.model.id);
+        }
         const child = runner.start([...args, 'acp'], input.cwd);
         session = new FreeHandSession(child, () => sessions.delete(session));
         sessions.add(session);

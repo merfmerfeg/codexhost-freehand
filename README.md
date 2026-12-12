@@ -2,7 +2,7 @@
 
 Open a project in CodexHost, start a new chat and select **FreeHand**. Choose a model from your FreeHand provider and send a message. The chat displays replies, shell commands and their output. You can stop a running turn and continue the conversation after restarting CodexHost.
 
-This development build targets standalone chats. The plugin publishes its models in the standard CodexHost catalog, which Crew also reads.
+Open **Plugins → FreeHand → Подключения** to add an OpenAI-compatible model server. Enter its API base URL and optional key. **Получить модели** previews the server catalog. **Сохранить** adds those models alongside the ones from your primary FreeHand provider. Crew reads the same Host catalog when you assign a role.
 
 ## Runtime
 

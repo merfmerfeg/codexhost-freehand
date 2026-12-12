@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "id": "freehand",
   "name": "FreeHand",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "adapterApiVersion": 1,
-  "entry": "plugin.mjs",
+  "entry": "plugin-0.2.0.mjs",
   "icon": "icon.svg"
 }

@@ -31,7 +31,18 @@ export async function runtime(environment, platform, savedDistro) {
     return ['wsl.exe', [...prefix, '--exec', program, ...args]];
   }
   return {
-    distro,
+    distro, executable,
+    inputCommand(program, args, input) {
+      const [file, argv] = invocation(args, undefined, program);
+      return new Promise((resolve, reject) => {
+        const child = execFile(file, argv, { ...cliOptions, env }, (error, stdout) => {
+          if (error) reject(new Error('Не удалось запустить помощник в среде FreeHand.'));
+          else resolve(stdout);
+        });
+        child.stdin.on('error', () => {});
+        child.stdin.end(input);
+      });
+    },
     async command(args, cwd, program) {
       const [file, argv] = invocation(args, cwd, program);
       const result = await exec(file, argv, { ...cliOptions, env, cwd });

@@ -14,7 +14,9 @@ On 12 December 2026, CodexHost 0.44.1 loaded the built plugin in an isolated Hos
 
 ## Launching and resuming
 
-For a new chat the adapter passes the selected model before the `acp` command. CodexHost saves the FreeHand session ID, working directory, selected model and WSL distribution in its native session reference. Reopening loads the native session and reconstructs the chat from FreeHand's replay. Replay provides messages and tools but omits historical turn stop reasons. [FreeHand ACP interface](https://github.com/microsoft/FreeHand/blob/main/docs/acp.md)
+For a new chat the adapter passes the selected model before the `acp` command. For an additional connection its Host model ID includes the connection ID. The adapter resolves it to the server's raw model ID, API root and dedicated key name. This lets two endpoints expose the same model name. CodexHost saves the FreeHand session ID, working directory, selected model and WSL distribution in its native session reference. Reopening loads the native session and reconstructs the chat from FreeHand's replay. Replay provides messages and tools but omits historical turn stop reasons. [FreeHand ACP interface](https://github.com/microsoft/FreeHand/blob/main/docs/acp.md)
+
+Version 0.2 was verified with two separate authenticated model endpoints and the signed-in native provider. Both local models returned a reply in standalone CodexHost sessions. Browser checks covered discovering models, retrying after an authorization error, saving and editing a connection, and removing it from the catalog.
 
 ## First acceptance check
 

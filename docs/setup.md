@@ -4,10 +4,17 @@
 2. With Node.js 22 or later, run `npm ci`, `npm test` and `npm run build` from this checkout. The build produces a self-contained harness plugin in `dist/freehand/`.
 3. Copy that folder into the CodexHost user plugin directory. The default destination is `~/.codexhost/plugins/freehand/`. A custom `CODEXHOST_PLUGIN_DIRECTORY` or `CODEXHOST_DATA_DIR` changes the location.
 4. Add `freehand` to the `enabled` array in the plugin directory's `enabled.json`, preserving other entries. For a new directory the complete file is `{"version":1,"enabled":["freehand"]}`.
-5. Enable FreeHand in the Host's Connections settings, or reopen CodexHost. Run `codexhost harness inspect freehand` to verify the catalog. Open a new chat and select FreeHand and a model.
+5. Enable FreeHand in **Settings → Agents**. Upgrading an already loaded harness requires restarting the shared Host when its chats are idle.
+6. Import `dist/freehand-settings.zip` through the Host's Plugins screen. Open the **FreeHand** page. The settings page is shared by Desktop and Web.
 
 On Windows the adapter prefers a distribution named `FreeHand`, then the only user distribution if there is just one. Set `FREEHAND_WSL_DISTRO` in the Host's environment to choose another. Set `FREEHAND_EXECUTABLE` when the CLI is outside the runtime's default PATH. On Windows this is a Linux path.
 
-FreeHand provides the models for its current default provider and applies its native reasoning settings. Pick the model when creating a chat. Existing chats resume the saved model in the original working directory. The current adapter accepts text messages.
+## Add a server
+
+Open **Plugins → FreeHand → Подключения → Добавить сервер**. Give it a name and enter the API root (for example `http://server:8000/v1`) and the server's API key if required. The address must be reachable from the FreeHand runtime. **Получить модели** calls its models endpoint. **Сохранить** checks the connection and publishes its models. For a server that expects a reasoning effort, open **Дополнительные параметры** before saving.
+
+In a new chat select **FreeHand** and the model labeled with the server name. Native provider models keep their original names and login. In **Настроить** you can change the name or key and save again to refresh a server's models. A blank password field on an existing connection retains its key. For a different endpoint, add a new connection. **Убрать из каталога** hides the server from new chats and retains its FreeHand credential for existing sessions.
+
+The extension stores endpoint metadata and model IDs in its Host data directory. It stores a supplied key under a dedicated name in FreeHand's own credential store. Sessions resume with their original provider, model and working directory. The adapter accepts text messages.
 
 [Plugin loader and directory layout](https://github.com/BytePioneer-AI/codex-host/blob/v0.44.1/docs/architecture/harness-plugin-runtime.md) · [FreeHand ACP](https://github.com/microsoft/FreeHand/blob/main/docs/acp.md)

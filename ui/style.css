@@ -1,0 +1,26 @@
+.fh-page { box-sizing:border-box; max-width:850px; margin:0 auto; padding:clamp(16px,4vw,38px); color:var(--cx-page-text, CanvasText); font:14px/1.45 system-ui,sans-serif; }
+.fh-page * { box-sizing:border-box; }
+.fh-page header,.fh-page article { display:flex; align-items:baseline; justify-content:space-between; gap:16px; }
+.fh-page h1 { font-size:26px; margin:0; font-weight:650; }
+.fh-page h2 { font-size:17px; margin:0 0 4px; }
+.fh-page p { margin:6px 0; }
+.fh-page button,.fh-page input,.fh-page select { font:inherit; color:inherit; background:var(--cx-page-surface, Canvas); border:1px solid var(--cx-page-border, GrayText); border-radius:6px; padding:7px 12px; }
+.fh-page button,.fh-page summary { cursor:pointer; }
+.fh-page button:disabled { opacity:.55; cursor:default; }
+.fh-page .primary { font-weight:650; border-color:var(--cx-page-accent, currentColor); }
+.fh-page :focus-visible { outline:2px solid var(--cx-page-accent, Highlight); outline-offset:2px; }
+.fh-page .native { margin:24px 0 8px; padding:12px 0; border-block:1px solid var(--cx-page-border, GrayText); }
+.fh-page .native p,.fh-page .address,.fh-page .empty { color:var(--cx-page-text-muted, GrayText); overflow-wrap:anywhere; }
+.fh-page article { padding:16px 0; border-bottom:1px solid var(--cx-page-border, GrayText); }
+.fh-page .models { margin:8px 0 0; padding-left:18px; overflow-wrap:anywhere; }
+.fh-page .server-info { min-width:0; }
+.fh-page .editor { margin:16px 0; padding:18px; border:1px solid var(--cx-page-border, GrayText); border-radius:8px; }
+.fh-page label { display:block; margin:12px 0; font-weight:550; }
+.fh-page input,.fh-page select { display:block; width:100%; margin-top:4px; font-weight:400; }
+.fh-page .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.fh-page .confirmation { margin-top:12px; }
+.fh-page .confirmation button { margin-right:6px; }
+.fh-page .error,.fh-page .danger { color:var(--cx-page-danger, #bc4343); }
+.fh-page .status { overflow-wrap:anywhere; }
+.fh-page .status:empty { display:none; }
+@media(max-width:450px) { .fh-page header { align-items:flex-start; flex-direction:column; } .fh-page article { flex-wrap:wrap; } }

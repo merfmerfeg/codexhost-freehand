@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 2,
+  "id": "freehand",
+  "name": { "en": "FreeHand", "zh-CN": "FreeHand" },
+  "version": "0.2.0",
+  "author": "merfmerfeg",
+  "description": { "en": "Manage FreeHand connections and local models for CodexHost chats and Crew.", "zh-CN": "管理用于 CodexHost 对话和 Crew 的 FreeHand 连接和本地模型。" },
+  "categories": [
+    "integrations"
+  ],
+  "icon": "icon.png",
+  "page": {
+    "apiVersion": 1,
+    "entry": "page.mjs",
+    "style": "style.css",
+    "title": { "en": "FreeHand", "zh-CN": "FreeHand" }
+  },
+  "backend": {
+    "apiVersion": 1,
+    "entry": "backend.mjs"
+  }
+}
