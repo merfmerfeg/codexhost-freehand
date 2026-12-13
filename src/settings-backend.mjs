@@ -29,24 +29,24 @@ export function activate(ctx) {
     return next;
   }
   function prepare(doc, input) {
-    if (!input || typeof input !== 'object') throw new Error('Заполните форму подключения.');
+    if (!input || typeof input !== 'object') throw new Error('Enter the connection details.');
     const existing = input.id ? doc.servers.find(s => s.id === input.id) : undefined;
-    if (input.id && !existing) throw new Error('Подключение уже удалено. Обновите страницу.');
+    if (input.id && !existing) throw new Error('This server was removed. Refresh the page.');
     const url = endpoint(input.url);
-    if (existing && existing.url !== url) throw new Error('Для другого адреса добавьте новое подключение.');
+    if (existing && existing.url !== url) throw new Error('Add a new server to use a different API base URL.');
     const key = input.key ?? '';
-    if (typeof key !== 'string' || key.length > 8192 || /[\r\n]/.test(key)) throw new Error('Некорректный API-ключ.');
+    if (typeof key !== 'string' || key.length > 8192 || /[\r\n]/.test(key)) throw new Error('Enter a valid API key.');
     const id = existing?.id || randomUUID();
     return { id, url, key, slot: credentialName(id) };
   }
   function revision(doc, expected) {
-    if (doc.revision !== expected) throw new Error('Подключения изменились в другом окне. Обновите страницу.');
+    if (doc.revision !== expected) throw new Error('The connections have changed in another window. Refresh the page and try again.');
   }
   ctx.handle('list', () => readConnections(dir));
   ctx.handle('nativeModels', async () => {
     try {
       return parseModels(await (await runner()).command(['models'])).models.map(m => m.label);
-    } catch { throw new Error('Не удалось получить модели. Проверьте вход и команду freehand models.'); }
+    } catch { throw new Error('Could not load models. Check that FreeHand is installed and signed in, then run freehand models.'); }
   });
   ctx.handle('discover', async input => {
     const doc = await readConnections(dir);
@@ -57,10 +57,10 @@ export function activate(ctx) {
     revision(doc, input.revision);
     const request = prepare(doc, input);
     const name = String(input.name || '').trim();
-    if (!name || name.length > 80) throw new Error('Введите название длиной до 80 символов.');
-    if (doc.servers.some(s => s.url === request.url && s.id !== request.id)) throw new Error('Этот сервер уже добавлен.');
+    if (!name || name.length > 80) throw new Error('Enter a server name of up to 80 characters.');
+    if (doc.servers.some(s => s.url === request.url && s.id !== request.id)) throw new Error('A server with this API base URL already exists.');
     const effort = input.effort || '';
-    if (!['','none','low','medium','high','xhigh','max'].includes(effort)) throw new Error('Неизвестный режим рассуждения.');
+    if (!['','none','low','medium','high','xhigh','max'].includes(effort)) throw new Error('Choose a supported reasoning level.');
     const result = await probe(await runner(), { ...request, save: true });
     const server = { id: request.id, url: request.url, name, effort, models: result.models, hasKey: result.hasKey };
     const servers = doc.servers.filter(s => s.id !== server.id);
@@ -71,7 +71,7 @@ export function activate(ctx) {
   ctx.handle('remove', input => mutate(async () => {
     const doc = await readConnections(dir);
     revision(doc, input.revision);
-    if (!doc.servers.some(s => s.id === input.id)) throw new Error('Подключение уже удалено.');
+    if (!doc.servers.some(s => s.id === input.id)) throw new Error('This server was already removed.');
     await writeConnections(dir, {revision:doc.revision + 1, servers:doc.servers.filter(s => s.id !== input.id)});
     await refreshHost();
     return {};

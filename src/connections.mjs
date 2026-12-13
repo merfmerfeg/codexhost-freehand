@@ -26,9 +26,9 @@ export async function writeConnections(dir, doc) {
 }
 export function endpoint(value) {
   let url;
-  try { url = new URL(value); } catch { throw new Error('Введите полный адрес API, включая http:// или https://.'); }
+  try { url = new URL(value); } catch { throw new Error('Enter a full API base URL, including http:// or https://.'); }
   if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password || url.search || url.hash) {
-    throw new Error('Адрес API должен содержать протокол, сервер и путь, без пароля или параметров.');
+    throw new Error('Use an HTTP or HTTPS address without credentials, query parameters or a fragment.');
   }
   return url.href.replace(/\/+$/, '');
 }
@@ -43,6 +43,6 @@ export function localRoute(servers, selection) {
   const [id, ...pieces] = selection.slice('fh-local/'.length).split('/');
   const server = servers.find(s => s.id === id);
   const model = pieces.join('/');
-  if (!server?.models.some(m => m.id === model)) throw new Error('Локальная модель больше не входит в каталог. Обновите выбор.');
+  if (!server?.models.some(m => m.id === model)) throw new Error('This model is no longer in the catalog. Choose another model.');
   return { server, model };
 }

@@ -69,7 +69,7 @@ class FreeHandSession {
 
   async initialize(input, cwd, distro, thinkingOptionId) {
     const init = await this.acp.initialize({ protocolVersion: 1, clientCapabilities: {},
-      clientInfo: { name: 'codexhost-freehand', version: '0.3.0' } });
+      clientInfo: { name: 'codexhost-freehand', version: '0.4.0' } });
     if (init.protocolVersion !== 1) throw new Error('FreeHand requires a different ACP version.');
     const resume = input.kind === 'resume';
     const params = { cwd, mcpServers: [] };
@@ -98,7 +98,7 @@ class FreeHandSession {
     }
     if (command.type === 'thinking.select') {
       return command.thinkingOptionId === this.initialState.effectiveThinkingOptionId
-        ? ok({ completed: true }) : fail('unsupported', 'Выберите уровень рассуждения при создании нового чата FreeHand.');
+        ? ok({ completed: true }) : fail('unsupported', 'Choose the reasoning level when starting a new FreeHand chat.');
     }
     if (command.type === 'turn.cancel') {
       if (!this.active || command.turnId !== this.active) return fail('invalidState', 'The specified turn is not running.');
@@ -224,7 +224,7 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
           const { servers } = await readConnections(settingsDir(environment));
           const { server, model } = localRoute(servers, input.model.id);
           const choices = localThinking(server, server.models.find(m => m.id === model));
-          if (effort && !choices.includes(effort)) return fail('invalidRequest', 'Этот режим недоступен для выбранной модели.');
+          if (effort && !choices.includes(effort)) return fail('invalidRequest', 'This reasoning mode is unavailable for the selected model.');
           if (!effort && server.effort) effort = choices[0];
           const slot = credentialName(server.id);
           if (effort) {
@@ -238,7 +238,7 @@ export function createHarnessAdapter({ environment = process.env, platform = pro
             const native = await catalog(false);
             const id = input.model?.id || native.defaultModel?.id;
             const selected = native.models.find(m => m.ref.id === id);
-            if (!selected?.supportedThinkingOptionIds.includes(effort)) return fail('invalidRequest', 'FreeHand не предлагает этот уровень для выбранной модели.');
+            if (!selected?.supportedThinkingOptionIds.includes(effort)) return fail('invalidRequest', 'FreeHand does not offer this reasoning level for the selected model.');
             args.push('--effort', effort);
           }
         }

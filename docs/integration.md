@@ -20,6 +20,12 @@ Version 0.2 was verified with two separate authenticated model endpoints and the
 
 With adapter 0.3, an isolated Host exposed per-model reasoning options. A standalone GPT-6.2-Sol chat replied using `low`. Reopening it after restarting the Host restored the same FreeHand session and effort. Four new local sessions exercised both Bonsai levels and both Gemma modes. FreeHand's request builder produced the selected `chat_template_kwargs.reasoning_effort` or `chat_template_kwargs.enable_thinking` for each session. The ACP service accepts configuration at session creation.
 
+## Connections page
+
+The connections page uses the CodexHost theme. Settings extension 0.4.1 matches Crew 1.4.1 for primary and secondary buttons, including the neutral theme colors, hover fill and keyboard focus. The primary provider expands to show CLI models. Each additional server lists its address and models. **Test connection** previews the live catalog while **Save server** also publishes it for new chats. [Server setup and reasoning modes](setup.md)
+
+Browser checks covered light and dark themes, widths down to 320 px, keyboard navigation, validation and retry, both save outcomes, blank keys on edit and confirmed removal. On the installed extension, the primary provider returned nine models, and the saved Bonsai and Gemma connections each returned one. Crew exposed both servers’ reasoning options.
+
 ## First acceptance check
 
 1. Open a disposable project in CodexHost with the plugin installed and Crew absent. Select FreeHand and a configured model.

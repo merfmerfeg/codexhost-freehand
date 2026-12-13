@@ -36,7 +36,7 @@ export async function runtime(environment, platform, savedDistro) {
       const [file, argv] = invocation(args, undefined, program);
       return new Promise((resolve, reject) => {
         const child = execFile(file, argv, { ...cliOptions, env }, (error, stdout) => {
-          if (error) reject(new Error('Не удалось запустить помощник в среде FreeHand.'));
+          if (error) reject(new Error('Could not start the helper in the FreeHand runtime.'));
           else resolve(stdout);
         });
         child.stdin.on('error', () => {});

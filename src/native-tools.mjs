@@ -81,20 +81,20 @@ def run():
                 models[mid]["efforts"] = list(dict.fromkeys(level for level in levels
                     if level in ("none", "low", "medium", "high", "xhigh", "max")))
     if not models:
-        return {"error": "Сервер вернул пустой каталог моделей."}
+        return {"error": "The server returned an empty model catalog."}
     if args.get("save") and args.get("key"):
         store.set_api_key(args["slot"], key)
     return {"models": list(models.values()), "hasKey": bool(key)}
 try:
     out = run()
 except urllib.error.HTTPError as e:
-    out = {"error": ("Сервер отказал в доступе. Проверьте API-ключ." if e.code in (401,403) else "Сервер вернул HTTP " + str(e.code) + ". Проверьте адрес API.")}
+    out = {"error": ("Access denied. Check the API key for this server." if e.code in (401,403) else "The server returned HTTP " + str(e.code) + ". Check the API base URL.")}
 except (urllib.error.URLError, TimeoutError, socket.timeout):
-    out = {"error": "FreeHand не смог подключиться к серверу. Проверьте адрес и сеть."}
+    out = {"error": "FreeHand could not reach the server. Check the API base URL and network connection."}
 except (KeyError, ValueError, TypeError, AttributeError):
-    out = {"error": "Ответ сервера не содержит каталог OpenAI-совместимых моделей."}
+    out = {"error": "The server response did not contain an OpenAI-compatible model catalog."}
 except Exception:
-    out = {"error": "Не удалось прочитать каталог или сохранить ключ в FreeHand."}
+    out = {"error": "FreeHand could not read the catalog or store the API key."}
 print(json.dumps(out))
 `;
 
